@@ -1,5 +1,5 @@
-using System.Collections;
 using Nymb.Lexer;
+using Nymb.Tests.Lexer.Infrastructure;
 
 namespace Nymb.Tests.Lexer;
 
@@ -62,26 +62,4 @@ public class NymbLexerControlCharactersTests
         Assert.Equal(value, token.Value);
         Assert.Equal(rawValue, token.RawValue);
     }
-}
-
-file sealed class NonWhitespaceControlCharactersData : IEnumerable<TheoryDataRow<char, string>>
-{
-    public IEnumerator<TheoryDataRow<char, string>> GetEnumerator()
-    {
-        var nonWhitespaceAsciiControlCharacters = Enumerable.Range(0, 128)
-            .Select(value => (char)value)
-            .Where(char.IsControl)
-            .Where(controlCharacter => !char.IsWhiteSpace(controlCharacter));
-
-        var nonWhitespaceUnicodeControlCharacters = Enumerable.Range(0x80, 0x20)
-            .Select(value => (char)value)
-            .Where(char.IsControl)
-            .Where(controlCharacter => !char.IsWhiteSpace(controlCharacter));
-
-        var controlCharacters = nonWhitespaceAsciiControlCharacters.Concat(nonWhitespaceUnicodeControlCharacters);
-        foreach (var controlCharacter in controlCharacters)
-            yield return new TheoryDataRow<char, string>(controlCharacter, $"U+{(int)controlCharacter:X4}");
-    }
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
