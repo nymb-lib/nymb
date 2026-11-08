@@ -61,39 +61,6 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
         }
     }
 
-    private Token ConsumeDelimiter(int delimiterLength)
-    {
-        var startPosition = CurrentPosition;
-        var startIndex = _charIndex;
-
-        while (_charIndex < startIndex + delimiterLength)
-            Advance();
-
-        var delimiter = input[startIndex.._charIndex];
-
-        return new Token(TokenType.Delimiter, delimiter,
-            delimiter,
-            SourceSpan.From(startPosition, CurrentPosition));
-    }
-
-    private bool IsStartOfDelimiterSequence(out int delimiterLength)
-    {
-        var longestMatchLength = 0;
-        foreach (var delimiter in configuration.Delimiters
-                     .Where(delimiter => _charIndex + delimiter.Length <= input.Length))
-        {
-            var foundDelimiter = input.AsSpan(_charIndex, delimiter.Length);
-
-            if (!foundDelimiter.SequenceEqual(delimiter))
-                continue;
-
-            longestMatchLength = Math.Max(longestMatchLength, foundDelimiter.Length);
-        }
-
-        delimiterLength = longestMatchLength;
-        return longestMatchLength > 0;
-    }
-
     private Token ConsumeWhitespace()
     {
         var startPosition = CurrentPosition;
@@ -175,6 +142,39 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
 
         var errorSpan = SourceSpan.From(startPosition, CurrentPosition);
         throw new FormatException(FormatDiagnostic("Unterminated quoted string", errorSpan));
+    }
+
+    private bool IsStartOfDelimiterSequence(out int delimiterLength)
+    {
+        var longestMatchLength = 0;
+        foreach (var delimiter in configuration.Delimiters
+                     .Where(delimiter => _charIndex + delimiter.Length <= input.Length))
+        {
+            var foundDelimiter = input.AsSpan(_charIndex, delimiter.Length);
+
+            if (!foundDelimiter.SequenceEqual(delimiter))
+                continue;
+
+            longestMatchLength = Math.Max(longestMatchLength, foundDelimiter.Length);
+        }
+
+        delimiterLength = longestMatchLength;
+        return longestMatchLength > 0;
+    }
+
+    private Token ConsumeDelimiter(int delimiterLength)
+    {
+        var startPosition = CurrentPosition;
+        var startIndex = _charIndex;
+
+        while (_charIndex < startIndex + delimiterLength)
+            Advance();
+
+        var delimiter = input[startIndex.._charIndex];
+
+        return new Token(TokenType.Delimiter, delimiter,
+            delimiter,
+            SourceSpan.From(startPosition, CurrentPosition));
     }
 
     private Token ConsumeBareToken()
