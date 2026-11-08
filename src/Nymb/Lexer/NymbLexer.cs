@@ -5,7 +5,6 @@ namespace Nymb.Lexer;
 
 internal static class NymbLexer
 {
-
     public static IEnumerable<Token> Tokenize(string input, NymbLexerConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -71,7 +70,11 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
             Advance();
 
         var value = input[startIndex.._charIndex];
-        return new Token(TokenType.Whitespace, value, value, SourceSpan.From(startPosition, CurrentPosition));
+
+        return new Token(TokenType.Whitespace,
+            value,
+            value,
+            SourceSpan.From(startPosition, CurrentPosition));
     }
 
     private Token ConsumeSingleCharacter(TokenType type)
@@ -80,14 +83,19 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
         var value = input[_charIndex].ToString();
         Advance();
 
-        return new Token(type, value, value, SourceSpan.From(startPosition, CurrentPosition));
+        return new Token(type,
+            value,
+            value,
+            SourceSpan.From(startPosition, CurrentPosition));
     }
 
     private Token ConsumeStringLiteral()
     {
         var startPosition = CurrentPosition;
         var quote = input[_charIndex];
+
         Advance();
+
         var value = new StringBuilder();
 
         while (_charIndex < input.Length)
@@ -96,9 +104,13 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
             if (character == quote)
             {
                 Advance();
-                var span = SourceSpan.From(startPosition, CurrentPosition);
-                var rawValue = input[span.Start.CharIndex..span.End.CharIndex];
-                return new Token(TokenType.StringLiteral, value.ToString(), rawValue, span);
+                var sourceSpan = SourceSpan.From(startPosition, CurrentPosition);
+                var rawValue = input[sourceSpan.Start.CharIndex..sourceSpan.End.CharIndex];
+
+                return new Token(TokenType.StringLiteral,
+                    value.ToString(),
+                    rawValue,
+                    sourceSpan);
             }
 
             if (character != '\\')
@@ -184,6 +196,7 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
             Advance();
 
         var value = input[startIndex.._charIndex];
+
         return new Token(TokenType.BareToken,
             value,
             value,
