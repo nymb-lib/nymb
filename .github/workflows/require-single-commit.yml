@@ -1,0 +1,40 @@
+name: Require a single commit
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  single-commit:
+    name: Check PR commit count
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the PR head
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Require exactly one commit ahead of main
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $commitCountText = git rev-list --count "$env:BASE_SHA..$env:HEAD_SHA"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not count commits between the PR base and head."
+          }
+
+          $commitCount = [int]$commitCountText
+          Write-Host "Commits that would land on main: $commitCount"
+
+          if ($commitCount -ne 1) {
+            Write-Error "This PR must contain exactly one commit. Please squash your commits before opening or updating the PR."
+            exit 1
+          }
