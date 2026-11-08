@@ -27,9 +27,7 @@ public class NymbLexerUnicodeTests
         var lexer = new NymbLexer(visualCharacter);
         var singleToken = Assert.Single(lexer.Tokenize());
 
-        Assert.Equal(TokenType.BareToken, singleToken.Type);
-        Assert.Equal(visualCharacter, singleToken.Value);
-        Assert.Equal(visualCharacter, singleToken.RawValue);
+        singleToken.Assert(TokenType.BareToken, visualCharacter, visualCharacter);
         Assert.Equal(length, singleToken.RawValue.Length);
     }
 }
