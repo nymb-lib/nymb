@@ -1,4 +1,5 @@
 using Nymb.Lexer;
+using Nymb.Tests.Lexer.Infrastructure;
 
 namespace Nymb.Tests.Lexer;
 
@@ -12,15 +13,13 @@ public class NymbLexerDelimiterTests
 
         Assert.Collection(
             tokens,
-            token => AssertToken(token, TokenType.BareToken, "some", "some"),
-            token => AssertToken(
-                token,
+            token => token.Assert(TokenType.BareToken, "some", "some"),
+            token => token.Assert(
                 TokenType.Delimiter,
                 "😀",
                 "😀",
                 SourceSpan.From(SourcePosition.From(4, 1, 5), SourcePosition.From(6, 1, 6))),
-            token => AssertToken(
-                token,
+            token => token.Assert(
                 TokenType.BareToken,
                 "input",
                 "input",
@@ -35,27 +34,23 @@ public class NymbLexerDelimiterTests
 
         Assert.Collection(
             tokens,
-            token => AssertToken(token, TokenType.BareToken, "some", "some"),
-            token => AssertToken(
-                token,
+            token => token.Assert(TokenType.BareToken, "some", "some"),
+            token => token.Assert(
                 TokenType.Delimiter,
                 "😀",
                 "😀",
                 SourceSpan.From(SourcePosition.From(4, 1, 5), SourcePosition.From(6, 1, 6))),
-            token => AssertToken(
-                token,
+            token => token.Assert(
                 TokenType.Delimiter,
                 "😍",
                 "😍",
                 SourceSpan.From(SourcePosition.From(6, 1, 6), SourcePosition.From(8, 1, 7))),
-            token => AssertToken(
-                token,
+            token => token.Assert(
                 TokenType.Delimiter,
                 "🤪",
                 "🤪",
                 SourceSpan.From(SourcePosition.From(8, 1, 7), SourcePosition.From(10, 1, 8))),
-            token => AssertToken(
-                token,
+            token => token.Assert(
                 TokenType.BareToken,
                 "input",
                 "input",
@@ -70,9 +65,9 @@ public class NymbLexerDelimiterTests
 
         Assert.Collection(
             tokens,
-            token => AssertToken(token, TokenType.BareToken, "left", "left"),
-            token => AssertToken(token, TokenType.Delimiter, "::", "::"),
-            token => AssertToken(token, TokenType.BareToken, "right", "right"));
+            token => token.Assert(TokenType.BareToken, "left", "left"),
+            token => token.Assert(TokenType.Delimiter, "::", "::"),
+            token => token.Assert(TokenType.BareToken, "right", "right"));
     }
 
     [Fact]
@@ -83,10 +78,10 @@ public class NymbLexerDelimiterTests
 
         Assert.Collection(
             tokens,
-            token => AssertToken(token, TokenType.BareToken, "left", "left"),
-            token => AssertToken(token, TokenType.Delimiter, "=", "="),
-            token => AssertToken(token, TokenType.Delimiter, "=", "="),
-            token => AssertToken(token, TokenType.BareToken, "right", "right"));
+            token => token.Assert(TokenType.BareToken, "left", "left"),
+            token => token.Assert(TokenType.Delimiter, "=", "="),
+            token => token.Assert(TokenType.Delimiter, "=", "="),
+            token => token.Assert(TokenType.BareToken, "right", "right"));
     }
 
     [Fact]
@@ -97,7 +92,7 @@ public class NymbLexerDelimiterTests
 
         var token = Assert.Single(tokens);
 
-        AssertToken(token, TokenType.BareToken, "left:", "left:");
+        token.Assert(TokenType.BareToken, "left:", "left:");
     }
 
     [Fact]
@@ -108,19 +103,6 @@ public class NymbLexerDelimiterTests
 
         var token = Assert.Single(tokens);
 
-        AssertToken(token, TokenType.StringLiteral, "left::right", "\"left::right\"");
-    }
-
-    private static void AssertToken(Token token, TokenType type, string value, string rawValue)
-    {
-        Assert.Equal(type, token.Type);
-        Assert.Equal(value, token.Value);
-        Assert.Equal(rawValue, token.RawValue);
-    }
-
-    private static void AssertToken(Token token, TokenType type, string value, string rawValue, SourceSpan span)
-    {
-        AssertToken(token, type, value, rawValue);
-        Assert.Equal(span, token.Span);
+        token.Assert(TokenType.StringLiteral, "left::right", "\"left::right\"");
     }
 }

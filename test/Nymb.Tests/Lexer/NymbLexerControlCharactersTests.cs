@@ -14,7 +14,7 @@ public class NymbLexerControlCharactersTests
         var tokens = new NymbLexer(lineBreak).Tokenize();
         var whitespaceToken = Assert.Single(tokens);
 
-        AssertToken(whitespaceToken, TokenType.Whitespace, expectedValue, expectedValue);
+        whitespaceToken.Assert(TokenType.Whitespace, expectedValue, expectedValue);
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public class NymbLexerControlCharactersTests
         var tokens = new NymbLexer("\t").Tokenize();
         var whitespaceToken = Assert.Single(tokens);
 
-        AssertToken(whitespaceToken, TokenType.Whitespace, "\t", "\t");
+        whitespaceToken.Assert(TokenType.Whitespace, "\t", "\t");
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class NymbLexerControlCharactersTests
         var tokens = new NymbLexer("\v").Tokenize();
         var whitespaceToken = Assert.Single(tokens);
 
-        AssertToken(whitespaceToken, TokenType.Whitespace, "\v", "\v");
+        whitespaceToken.Assert(TokenType.Whitespace, "\v", "\v");
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class NymbLexerControlCharactersTests
         var tokens = new NymbLexer("\f").Tokenize();
         var whitespaceToken = Assert.Single(tokens);
 
-        AssertToken(whitespaceToken, TokenType.Whitespace, "\f", "\f");
+        whitespaceToken.Assert(TokenType.Whitespace, "\f", "\f");
     }
 
     [Theory]
@@ -54,12 +54,5 @@ public class NymbLexerControlCharactersTests
         Assert.True(
             formatException.Message.StartsWith("Not allowed control character", StringComparison.Ordinal),
             $"Expected {codePoint} to be rejected, but got: {formatException.Message}");
-    }
-
-    private static void AssertToken(Token token, TokenType type, string value, string rawValue)
-    {
-        Assert.Equal(type, token.Type);
-        Assert.Equal(value, token.Value);
-        Assert.Equal(rawValue, token.RawValue);
     }
 }

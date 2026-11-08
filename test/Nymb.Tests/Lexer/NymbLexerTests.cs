@@ -1,4 +1,5 @@
 using Nymb.Lexer;
+using Nymb.Tests.Lexer.Infrastructure;
 
 namespace Nymb.Tests.Lexer;
 
@@ -26,14 +27,14 @@ public class NymbLexerTests
 
         Assert.Collection(
             tokens,
-            token => AssertToken(token, TokenType.OpenParenthesis, "(", "("),
-            token => AssertToken(token, TokenType.BareToken, "foo", "foo"),
-            token => AssertToken(token, TokenType.Whitespace, " ", " "),
-            token => AssertToken(token, TokenType.Delimiter, "=", "="),
-            token => AssertToken(token, TokenType.Whitespace, " ", " "),
-            token => AssertToken(token, TokenType.BareToken, "bar", "bar"),
-            token => AssertToken(token, TokenType.CloseParenthesis, ")", ")"),
-            token => AssertToken(token, TokenType.Whitespace, "\n", "\n"));
+            token => token.Assert(TokenType.OpenParenthesis, "(", "("),
+            token => token.Assert(TokenType.BareToken, "foo", "foo"),
+            token => token.Assert(TokenType.Whitespace, " ", " "),
+            token => token.Assert(TokenType.Delimiter, "=", "="),
+            token => token.Assert(TokenType.Whitespace, " ", " "),
+            token => token.Assert(TokenType.BareToken, "bar", "bar"),
+            token => token.Assert(TokenType.CloseParenthesis, ")", ")"),
+            token => token.Assert(TokenType.Whitespace, "\n", "\n"));
     }
 
     [Fact]
@@ -52,12 +53,5 @@ public class NymbLexerTests
         var lexer = new NymbLexer("some input");
 
         Assert.Equal(lexer.Tokenize(), lexer.Tokenize());
-    }
-
-    private static void AssertToken(Token token, TokenType type, string value, string rawValue)
-    {
-        Assert.Equal(type, token.Type);
-        Assert.Equal(value, token.Value);
-        Assert.Equal(rawValue, token.RawValue);
     }
 }
