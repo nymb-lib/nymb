@@ -15,7 +15,7 @@ public class NymbLexerStringLiteralTests
                                      say -> " <- hello
                                      """;
 
-        var tokens = new NymbLexer(input).Tokenize();
+        var tokens = NymbLexer.Tokenize(input);
         var token = Assert.Single(tokens);
 
         Assert.Equal(expectedValue, token.Value);
@@ -28,7 +28,7 @@ public class NymbLexerStringLiteralTests
         const string input = """
                              "C:\\temp"
                              """;
-        var token = Assert.Single(new NymbLexer(input).Tokenize());
+        var token = Assert.Single(NymbLexer.Tokenize(input));
 
         Assert.Equal("""C:\temp""", token.Value);
         Assert.Equal(input, token.RawValue);
@@ -48,7 +48,7 @@ public class NymbLexerStringLiteralTests
         var source = $"""
                       "before{escape}after"
                       """;
-        var token = Assert.Single(new NymbLexer(source).Tokenize());
+        var token = Assert.Single(NymbLexer.Tokenize(source));
 
         Assert.Equal($"before{expectedCharacter}after", token.Value);
         Assert.Equal(source, token.RawValue);
@@ -60,7 +60,7 @@ public class NymbLexerStringLiteralTests
         const string input = """
                              'can\'t'
                              """;
-        var token = Assert.Single(new NymbLexer(input).Tokenize());
+        var token = Assert.Single(NymbLexer.Tokenize(input));
 
         Assert.Equal("can't", token.Value);
         Assert.Equal(input, token.RawValue);
@@ -77,7 +77,7 @@ public class NymbLexerStringLiteralTests
                                      first
                                      second
                                      """;
-        var token = Assert.Single(new NymbLexer(source).Tokenize());
+        var token = Assert.Single(NymbLexer.Tokenize(source));
 
         Assert.Equal(expectedValue, token.Value);
         Assert.Equal(source, token.RawValue);
@@ -90,7 +90,7 @@ public class NymbLexerStringLiteralTests
     [InlineData("'unfinished", "Unterminated quoted string")]
     public void An_unterminated_quoted_string_is_rejected(string input, string expectedMessage)
     {
-        var tokens = new NymbLexer(input).Tokenize();
+        var tokens = NymbLexer.Tokenize(input);
         var exception = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.StartsWith(expectedMessage, exception.Message, StringComparison.Ordinal);
@@ -103,7 +103,7 @@ public class NymbLexerStringLiteralTests
                              "unfinished\
                              """;
 
-        var tokens = new NymbLexer(input).Tokenize();
+        var tokens = NymbLexer.Tokenize(input);
         var exception = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.StartsWith("Unterminated escape sequence", exception.Message, StringComparison.Ordinal);
@@ -116,7 +116,7 @@ public class NymbLexerStringLiteralTests
                              "bad\q"
                              """;
 
-        var tokens = new NymbLexer(input).Tokenize();
+        var tokens = NymbLexer.Tokenize(input);
         var exception = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.StartsWith("Invalid escape sequence '\\q'", exception.Message, StringComparison.Ordinal);

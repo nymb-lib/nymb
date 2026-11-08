@@ -8,13 +8,13 @@ public class NymbLexerTests
     [Fact]
     public void Empty_input_produces_no_tokens()
     {
-        Assert.Empty(new NymbLexer("").Tokenize());
+        Assert.Empty(NymbLexer.Tokenize(""));
     }
 
     [Fact]
     public void A_simple_word_produces_one_bare_token()
     {
-        var tokens = new NymbLexer("hello").Tokenize();
+        var tokens = NymbLexer.Tokenize("hello");
         var token = Assert.Single(tokens);
 
         token.Assert(TokenType.BareToken, "hello", "hello");
@@ -23,7 +23,7 @@ public class NymbLexerTests
     [Fact]
     public void Unconfigured_punctuation_remains_part_of_a_bare_token()
     {
-        var tokens = new NymbLexer("foo=bar").Tokenize();
+        var tokens = NymbLexer.Tokenize("foo=bar");
         var token = Assert.Single(tokens);
 
         token.Assert(TokenType.BareToken, "foo=bar", "foo=bar");
@@ -32,7 +32,7 @@ public class NymbLexerTests
     [Fact]
     public void Null_input_is_rejected()
     {
-        var exception = Assert.Throws<ArgumentNullException>(() => new NymbLexer(null!));
+        var exception = Assert.Throws<ArgumentNullException>(() => NymbLexer.Tokenize(null!));
 
         Assert.Equal("input", exception.ParamName);
     }
@@ -41,7 +41,7 @@ public class NymbLexerTests
     public void Input_is_split_into_bare_tokens_whitespaces_delimiters_and_parentheses()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["="] };
-        var tokens = new NymbLexer("(foo = bar)\n").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("(foo = bar)\n", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -58,7 +58,7 @@ public class NymbLexerTests
     [Fact]
     public void Token_positions_advance_to_the_next_line_after_a_crlf()
     {
-        var tokens = new NymbLexer("first\r\nsecond").Tokenize();
+        var tokens = NymbLexer.Tokenize("first\r\nsecond");
         var secondToken = Assert.Single(tokens, token => token.Value == "second");
 
         Assert.Equal(SourcePosition.From(7, 2, 1), secondToken.Span.Start);
@@ -68,15 +68,13 @@ public class NymbLexerTests
     [Fact]
     public void Lexer_is_deterministic_by_default()
     {
-        var lexer = new NymbLexer("some input");
-
-        Assert.Equal(lexer.Tokenize(), lexer.Tokenize());
+        Assert.Equal(NymbLexer.Tokenize("some input"), NymbLexer.Tokenize("some input"));
     }
 
     [Fact]
     public void The_same_token_sequence_can_be_enumerated_more_than_once()
     {
-        var tokens = new NymbLexer("some input").Tokenize();
+        var tokens = NymbLexer.Tokenize("some input");
 
         var firstPass = tokens.ToArray();
         var secondPass = tokens.ToArray();
@@ -87,7 +85,7 @@ public class NymbLexerTests
     [Fact]
     public void Interleaved_enumerations_have_independent_positions()
     {
-        var tokens = new NymbLexer("first second").Tokenize();
+        var tokens = NymbLexer.Tokenize("first second");
         using var firstEnumerator = tokens.GetEnumerator();
         using var secondEnumerator = tokens.GetEnumerator();
 

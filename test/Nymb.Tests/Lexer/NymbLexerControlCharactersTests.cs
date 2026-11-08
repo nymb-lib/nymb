@@ -11,7 +11,7 @@ public class NymbLexerControlCharactersTests
     [InlineData("\r\n", "\r\n")]
     public void Line_break_characters_are_whitespace_tokens(string lineBreak, string expectedValue)
     {
-        var tokens = new NymbLexer(lineBreak).Tokenize();
+        var tokens = NymbLexer.Tokenize(lineBreak);
         var whitespaceToken = Assert.Single(tokens);
 
         whitespaceToken.Assert(TokenType.Whitespace, expectedValue, expectedValue);
@@ -20,7 +20,7 @@ public class NymbLexerControlCharactersTests
     [Fact]
     public void Tab_character_is_a_whitespace_token()
     {
-        var tokens = new NymbLexer("\t").Tokenize();
+        var tokens = NymbLexer.Tokenize("\t");
         var whitespaceToken = Assert.Single(tokens);
 
         whitespaceToken.Assert(TokenType.Whitespace, "\t", "\t");
@@ -29,7 +29,7 @@ public class NymbLexerControlCharactersTests
     [Fact]
     public void Vertical_tab_character_is_a_whitespace_token()
     {
-        var tokens = new NymbLexer("\v").Tokenize();
+        var tokens = NymbLexer.Tokenize("\v");
         var whitespaceToken = Assert.Single(tokens);
 
         whitespaceToken.Assert(TokenType.Whitespace, "\v", "\v");
@@ -38,7 +38,7 @@ public class NymbLexerControlCharactersTests
     [Fact]
     public void Form_feed_character_is_a_whitespace_token()
     {
-        var tokens = new NymbLexer("\f").Tokenize();
+        var tokens = NymbLexer.Tokenize("\f");
         var whitespaceToken = Assert.Single(tokens);
 
         whitespaceToken.Assert(TokenType.Whitespace, "\f", "\f");
@@ -49,7 +49,7 @@ public class NymbLexerControlCharactersTests
     public void Non_whitespace_control_characters_are_rejected(char controlCharacter, string codePoint)
     {
         var input = controlCharacter.ToString();
-        var tokens = new NymbLexer(input).Tokenize();
+        var tokens = NymbLexer.Tokenize(input);
         var formatException = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.True(

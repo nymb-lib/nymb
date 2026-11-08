@@ -3,24 +3,18 @@ using System.Text;
 
 namespace Nymb.Lexer;
 
-internal sealed class NymbLexer
+internal static class NymbLexer
 {
-    private readonly string _input;
 
-    public NymbLexer(string input)
+    public static IEnumerable<Token> Tokenize(string input, NymbLexerConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        _input = input;
-    }
-
-    public IEnumerable<Token> Tokenize(NymbLexerConfiguration? configuration = null)
-    {
         var config = configuration ?? NymbLexerConfiguration.Default;
         if (config.Delimiters.Any(x => x.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
             throw new FormatException("Delimiters must not contain control characters.");
 
-        return TokenizeCore(_input, config);
+        return TokenizeCore(input, config);
     }
 
     private static IEnumerable<Token> TokenizeCore(string input, NymbLexerConfiguration configuration)

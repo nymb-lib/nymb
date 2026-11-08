@@ -9,7 +9,7 @@ public class NymbLexerDelimiterTests
     public void An_emoji_delimiter_preserves_source_positions()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["😀"] };
-        var tokens = new NymbLexer("some😀input").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("some😀input", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -30,7 +30,7 @@ public class NymbLexerDelimiterTests
     public void Each_configured_emoji_is_a_delimiter()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["😀", "😍", "🤪"] };
-        var tokens = new NymbLexer("some😀😍🤪input").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("some😀😍🤪input", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -61,7 +61,7 @@ public class NymbLexerDelimiterTests
     public void A_multi_character_delimiter_is_one_token()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["::"] };
-        var tokens = new NymbLexer("left::right").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("left::right", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -74,7 +74,7 @@ public class NymbLexerDelimiterTests
     public void The_longest_matching_delimiter_takes_precedence_over_its_prefix()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = [":", "::"] };
-        var tokens = new NymbLexer("left::right").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("left::right", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -87,7 +87,7 @@ public class NymbLexerDelimiterTests
     public void A_shorter_overlapping_delimiter_still_matches_when_the_longer_one_does_not_fit()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = [":", "::"] };
-        var tokens = new NymbLexer("left:").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("left:", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -99,7 +99,7 @@ public class NymbLexerDelimiterTests
     public void Adjacent_delimiters_produce_separate_tokens()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["="] };
-        var tokens = new NymbLexer("left==right").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("left==right", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -113,7 +113,7 @@ public class NymbLexerDelimiterTests
     public void A_partial_delimiter_at_the_end_remains_in_the_bare_token()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["::"] };
-        var tokens = new NymbLexer("left:").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("left:", lexerConfiguration);
 
         var token = Assert.Single(tokens);
 
@@ -124,7 +124,7 @@ public class NymbLexerDelimiterTests
     public void An_empty_delimiter_is_ignored()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["", "::"] };
-        var tokens = new NymbLexer("left::right").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("left::right", lexerConfiguration);
 
         Assert.Collection(
             tokens,
@@ -137,7 +137,7 @@ public class NymbLexerDelimiterTests
     public void Delimiters_inside_quoted_strings_do_not_split_the_string()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["::"] };
-        var tokens = new NymbLexer("\"left::right\"").Tokenize(lexerConfiguration);
+        var tokens = NymbLexer.Tokenize("\"left::right\"", lexerConfiguration);
 
         var token = Assert.Single(tokens);
 
