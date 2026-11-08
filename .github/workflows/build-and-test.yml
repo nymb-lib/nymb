@@ -1,33 +1,33 @@
 name: Build and Test
 
 on:
-  push:
+    push:
 
 permissions:
-  contents: read
-  pull-requests: read
+    contents: read
+    pull-requests: read
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+    build-and-test:
+        runs-on: ubuntu-latest
 
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
+        steps:
+            -   name: Check out repository
+                uses: actions/checkout@v7
 
-      - name: Lint commit messages
-        uses: wagoid/commitlint-github-action@v6
+            -   name: Lint commit messages
+                uses: wagoid/commitlint-github-action@v6
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.x
+            -   name: Set up .NET
+                uses: actions/setup-dotnet@v6
+                with:
+                    dotnet-version: 10.x
 
-      - name: Restore
-        run: dotnet restore Nymb.slnx
+            -   name: Restore
+                run: dotnet restore Nymb.slnx
 
-      - name: Build
-        run: dotnet build Nymb.slnx --no-restore
+            -   name: Build
+                run: dotnet build Nymb.slnx --no-restore
 
-      - name: Test
-        run: dotnet test Nymb.slnx --no-build
+            -   name: Test
+                run: dotnet test Nymb.slnx --no-build
