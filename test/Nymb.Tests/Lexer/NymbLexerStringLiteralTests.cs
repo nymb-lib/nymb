@@ -9,7 +9,8 @@ public class NymbLexerStringLiteralTests
     [InlineData("'unfinished", "Unterminated quoted string")]
     public void An_unterminated_quoted_string_is_rejected(string input, string expectedMessage)
     {
-        var exception = Assert.Throws<FormatException>(() => new NymbLexer(input).Tokenize());
+        var tokens = new NymbLexer(input).Tokenize();
+        var exception = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.StartsWith(expectedMessage, exception.Message, StringComparison.Ordinal);
     }
@@ -19,7 +20,8 @@ public class NymbLexerStringLiteralTests
     {
         const string input = "\"unfinished\\";
 
-        var exception = Assert.Throws<FormatException>(() => new NymbLexer(input).Tokenize());
+        var tokens = new NymbLexer(input).Tokenize();
+        var exception = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.StartsWith("Unterminated escape sequence", exception.Message, StringComparison.Ordinal);
     }
@@ -29,7 +31,8 @@ public class NymbLexerStringLiteralTests
     {
         const string input = "\"bad\\q\"";
 
-        var exception = Assert.Throws<FormatException>(() => new NymbLexer(input).Tokenize());
+        var tokens = new NymbLexer(input).Tokenize();
+        var exception = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.StartsWith("Invalid escape sequence '\\q'", exception.Message, StringComparison.Ordinal);
     }

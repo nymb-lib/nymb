@@ -49,7 +49,8 @@ public class NymbLexerControlCharactersTests
     public void Non_whitespace_control_characters_are_rejected(char controlCharacter, string codePoint)
     {
         var input = controlCharacter.ToString();
-        var formatException = Assert.Throws<FormatException>(() => new NymbLexer(input).Tokenize());
+        var tokens = new NymbLexer(input).Tokenize();
+        var formatException = Assert.Throws<FormatException>(tokens.ToList);
 
         Assert.True(
             formatException.Message.StartsWith("Not allowed control character", StringComparison.Ordinal),

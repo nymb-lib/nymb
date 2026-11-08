@@ -14,7 +14,7 @@ internal sealed class NymbLexer
         _input = input;
     }
 
-    public List<Token> Tokenize(NymbLexerConfiguration? configuration = null)
+    public IEnumerable<Token> Tokenize(NymbLexerConfiguration? configuration = null)
     {
         var config = configuration ?? NymbLexerConfiguration.Default;
         if (config.Delimiters.Any(x => x.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
@@ -32,15 +32,13 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
 
     private SourcePosition CurrentPosition => SourcePosition.From(_charIndex, _line, _column);
 
-    public List<Token> Tokenize()
+    public IEnumerable<Token> Tokenize()
     {
-        var tokens = new List<Token>();
-
         while (_charIndex < input.Length)
         {
             if (char.IsWhiteSpace(input[_charIndex]))
             {
-                tokens.Add(ConsumeWhitespace());
+                yield return ConsumeWhitespace();
                 continue;
             }
 
@@ -53,27 +51,14 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
             var character = input[_charIndex];
             var isStartOfDelimiterSequence = IsStartOfDelimiterSequence(out var delimiterLength);
 
-            switch (character)
+            yield return character switch
             {
-                case '(':
-                    tokens.Add(ConsumeSingleCharacter(TokenType.OpenParenthesis));
-                    break;
-                case ')':
-                    tokens.Add(ConsumeSingleCharacter(TokenType.CloseParenthesis));
-                    break;
-                case '\'':
-                case '"':
-                    tokens.Add(ConsumeStringLiteral());
-                    break;
-                default:
-                    tokens.Add(isStartOfDelimiterSequence
-                        ? ConsumeDelimiter(delimiterLength)
-                        : ConsumeBareToken());
-                    break;
-            }
+                '(' => ConsumeSingleCharacter(TokenType.OpenParenthesis),
+                ')' => ConsumeSingleCharacter(TokenType.CloseParenthesis),
+                '\'' or '"' => ConsumeStringLiteral(),
+                _ => isStartOfDelimiterSequence ? ConsumeDelimiter(delimiterLength) : ConsumeBareToken()
+            };
         }
-
-        return tokens;
     }
 
     private Token ConsumeDelimiter(int delimiterLength)
@@ -93,22 +78,20 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
 
     private bool IsStartOfDelimiterSequence(out int delimiterLength)
     {
-        delimiterLength = 0;
-        foreach (var delimiter in configuration.Delimiters)
+        var longestMatchLength = 0;
+        foreach (var delimiter in configuration.Delimiters
+                     .Where(delimiter => _charIndex + delimiter.Length <= input.Length))
         {
-            if (_charIndex + delimiter.Length > input.Length)
-                return false;
-
             var foundDelimiter = input.AsSpan(_charIndex, delimiter.Length);
 
             if (!foundDelimiter.SequenceEqual(delimiter))
                 continue;
 
-            delimiterLength = foundDelimiter.Length;
-            return true;
+            longestMatchLength = Math.Max(longestMatchLength, foundDelimiter.Length);
         }
 
-        return false;
+        delimiterLength = longestMatchLength;
+        return longestMatchLength > 0;
     }
 
     private Token ConsumeWhitespace()
