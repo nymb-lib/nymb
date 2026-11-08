@@ -121,6 +121,19 @@ public class NymbLexerDelimiterTests
     }
 
     [Fact]
+    public void An_empty_delimiter_is_ignored()
+    {
+        var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["", "::"] };
+        var tokens = new NymbLexer("left::right").Tokenize(lexerConfiguration);
+
+        Assert.Collection(
+            tokens,
+            token => token.Assert(TokenType.BareToken, "left", "left"),
+            token => token.Assert(TokenType.Delimiter, "::", "::"),
+            token => token.Assert(TokenType.BareToken, "right", "right"));
+    }
+
+    [Fact]
     public void Delimiters_inside_quoted_strings_do_not_split_the_string()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["::"] };

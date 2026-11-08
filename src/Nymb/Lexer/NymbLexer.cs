@@ -153,20 +153,14 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
 
     private bool IsStartOfDelimiterSequence(out int delimiterLength)
     {
-        var longestMatchLength = 0;
-        foreach (var delimiter in configuration.Delimiters
-                     .Where(delimiter => _charIndex + delimiter.Length <= input.Length))
-        {
-            var foundDelimiter = input.AsSpan(_charIndex, delimiter.Length);
+        var longestMatch = configuration.Delimiters
+            .Where(delimiter => delimiter.Length > 0)
+            .Where(delimiter => _charIndex + delimiter.Length <= input.Length)
+            .Where(delimiter => input.AsSpan(_charIndex, delimiter.Length).SequenceEqual(delimiter))
+            .MaxBy(delimiter => delimiter.Length);
 
-            if (!foundDelimiter.SequenceEqual(delimiter))
-                continue;
-
-            longestMatchLength = Math.Max(longestMatchLength, foundDelimiter.Length);
-        }
-
-        delimiterLength = longestMatchLength;
-        return longestMatchLength > 0;
+        delimiterLength = longestMatch?.Length ?? 0;
+        return longestMatch is not null;
     }
 
     private Token ConsumeDelimiter(int delimiterLength)
