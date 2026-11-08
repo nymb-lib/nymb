@@ -30,7 +30,7 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
     private int _column = 1;
     private int _line = 1;
 
-    private SourcePosition CurrentPosition => new(_charIndex, _line, _column);
+    private SourcePosition CurrentPosition => SourcePosition.From(_charIndex, _line, _column);
 
     public List<Token> Tokenize()
     {
@@ -40,35 +40,35 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
         {
             if (char.IsWhiteSpace(input[_charIndex]))
             {
-                tokens.Add(ReadWhitespace());
+                tokens.Add(ConsumeWhitespace());
                 continue;
             }
 
             if (char.IsControl(input[_charIndex]))
             {
-                var sourceSpan = new SourceSpan(CurrentPosition, CurrentPosition);
+                var sourceSpan = SourceSpan.From(CurrentPosition, CurrentPosition);
                 throw new FormatException(FormatDiagnostic("Not allowed control character", sourceSpan));
             }
 
-            var start = CurrentPosition;
             var character = input[_charIndex];
+            var isStartOfDelimiterSequence = IsStartOfDelimiterSequence(out var delimiterLength);
 
             switch (character)
             {
                 case '(':
-                    tokens.Add(ReadSingleCharacter(TokenType.OpenParenthesis));
+                    tokens.Add(ConsumeSingleCharacter(TokenType.OpenParenthesis));
                     break;
                 case ')':
-                    tokens.Add(ReadSingleCharacter(TokenType.CloseParenthesis));
+                    tokens.Add(ConsumeSingleCharacter(TokenType.CloseParenthesis));
                     break;
                 case '\'':
                 case '"':
-                    tokens.Add(ReadStringLiteral());
+                    tokens.Add(ConsumeStringLiteral());
                     break;
                 default:
-                    tokens.Add(IsDelimiterSequence()
-                        ? ReadSingleCharacter(TokenType.Delimiter)
-                        : ReadBareToken(start));
+                    tokens.Add(isStartOfDelimiterSequence
+                        ? ConsumeDelimiter(delimiterLength)
+                        : ConsumeBareToken());
                     break;
             }
         }
@@ -76,45 +76,65 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
         return tokens;
     }
 
-    private bool IsDelimiterSequence()
+    private Token ConsumeDelimiter(int delimiterLength)
     {
+        var startPosition = CurrentPosition;
+        var startIndex = _charIndex;
+
+        while (_charIndex < startIndex + delimiterLength)
+            Advance();
+
+        var delimiter = input[startIndex.._charIndex];
+
+        return new Token(TokenType.Delimiter, delimiter,
+            delimiter,
+            SourceSpan.From(startPosition, CurrentPosition));
+    }
+
+    private bool IsStartOfDelimiterSequence(out int delimiterLength)
+    {
+        delimiterLength = 0;
         foreach (var delimiter in configuration.Delimiters)
         {
             if (_charIndex + delimiter.Length > input.Length)
                 return false;
 
-            var x = input.Substring(_charIndex, delimiter.Length);
+            var foundDelimiter = input.AsSpan(_charIndex, delimiter.Length);
 
-            if (x.Equals(delimiter, StringComparison.Ordinal)) return true;
+            if (!foundDelimiter.SequenceEqual(delimiter))
+                continue;
+
+            delimiterLength = foundDelimiter.Length;
+            return true;
         }
 
         return false;
     }
 
-    private Token ReadWhitespace()
+    private Token ConsumeWhitespace()
     {
-        var start = CurrentPosition;
-        var valueStart = _charIndex;
+        var startPosition = CurrentPosition;
+        var startIndex = _charIndex;
 
         while (_charIndex < input.Length && char.IsWhiteSpace(input[_charIndex]))
             Advance();
 
-        var value = input[valueStart.._charIndex];
-        return new Token(TokenType.Whitespace, value, value, new SourceSpan(start, CurrentPosition));
+        var value = input[startIndex.._charIndex];
+        return new Token(TokenType.Whitespace, value, value, SourceSpan.From(startPosition, CurrentPosition));
     }
 
-    private Token ReadSingleCharacter(TokenType type)
+    private Token ConsumeSingleCharacter(TokenType type)
     {
-        var start = CurrentPosition;
+        var startPosition = CurrentPosition;
         var value = input[_charIndex].ToString();
         Advance();
 
-        return new Token(type, value, value, new SourceSpan(start, CurrentPosition));
+        return new Token(type, value, value, SourceSpan.From(startPosition, CurrentPosition));
     }
 
-    private Token ReadStringLiteral()
+    private Token ConsumeStringLiteral()
     {
-        var start = CurrentPosition;
+        var startPosition = CurrentPosition;
         var quote = input[_charIndex];
         Advance();
         var value = new StringBuilder();
@@ -125,7 +145,7 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
             if (character == quote)
             {
                 Advance();
-                var span = new SourceSpan(start, CurrentPosition);
+                var span = SourceSpan.From(startPosition, CurrentPosition);
                 var rawValue = input[span.Start.CharIndex..span.End.CharIndex];
                 return new Token(TokenType.StringLiteral, value.ToString(), rawValue, span);
             }
@@ -143,7 +163,7 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
 
             if (_charIndex == input.Length)
             {
-                var escapeSpan = new SourceSpan(escapeStart, CurrentPosition);
+                var escapeSpan = SourceSpan.From(escapeStart, CurrentPosition);
                 throw new FormatException(FormatDiagnostic("Unterminated escape sequence", escapeSpan));
             }
 
@@ -164,27 +184,32 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
                 '0' => '\0', // nul character (NUL)
                 _ => throw new FormatException(FormatDiagnostic(
                     $"Invalid escape sequence '\\{escapedCharacter}'",
-                    new SourceSpan(escapeStart, CurrentPosition)))
+                    SourceSpan.From(escapeStart, CurrentPosition)))
             };
 
             value.Append(escapedValue);
         }
 
-        var errorSpan = new SourceSpan(start, CurrentPosition);
+        var errorSpan = SourceSpan.From(startPosition, CurrentPosition);
         throw new FormatException(FormatDiagnostic("Unterminated quoted string", errorSpan));
     }
 
-    private Token ReadBareToken(SourcePosition start)
+    private Token ConsumeBareToken()
     {
-        var valueStart = _charIndex;
+        var startPosition = CurrentPosition;
+        var startIndex = _charIndex;
+
         while (_charIndex < input.Length &&
                !char.IsWhiteSpace(input[_charIndex]) &&
-               !IsDelimiterSequence() &&
+               !IsStartOfDelimiterSequence(out _) &&
                input[_charIndex] is not '(' and not ')' and not '\'' and not '"')
             Advance();
 
-        var value = input[valueStart.._charIndex];
-        return new Token(TokenType.BareToken, value, value, new SourceSpan(start, CurrentPosition));
+        var value = input[startIndex.._charIndex];
+        return new Token(TokenType.BareToken,
+            value,
+            value,
+            SourceSpan.From(startPosition, CurrentPosition));
     }
 
     private void Advance()
@@ -215,8 +240,8 @@ file class TokenizationRun(string input, NymbLexerConfiguration configuration)
 
         int GetLengthOfGraphemeCluster(int index) =>
             index >= input.Length
-                ? 0 :
-                StringInfo.GetNextTextElementLength(input.AsSpan(index));
+                ? 0
+                : StringInfo.GetNextTextElementLength(input.AsSpan(index));
     }
 
     private string FormatDiagnostic(string message, SourceSpan span)
