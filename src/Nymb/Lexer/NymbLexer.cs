@@ -20,7 +20,14 @@ internal sealed class NymbLexer
         if (config.Delimiters.Any(x => x.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
             throw new FormatException("Delimiters must not contain control characters.");
 
-        return new TokenizationRun(_input, config).Tokenize();
+        return TokenizeCore(_input, config);
+    }
+
+    private static IEnumerable<Token> TokenizeCore(string input, NymbLexerConfiguration configuration)
+    {
+        var run = new TokenizationRun(input, configuration);
+        foreach (var token in run.Tokenize())
+            yield return token;
     }
 }
 
