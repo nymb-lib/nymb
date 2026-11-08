@@ -71,6 +71,31 @@ public class NymbLexerDelimiterTests
     }
 
     [Fact]
+    public void The_longest_matching_delimiter_takes_precedence_over_its_prefix()
+    {
+        var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = [":", "::"] };
+        var tokens = new NymbLexer("left::right").Tokenize(lexerConfiguration);
+
+        Assert.Collection(
+            tokens,
+            token => token.Assert(TokenType.BareToken, "left", "left"),
+            token => token.Assert(TokenType.Delimiter, "::", "::"),
+            token => token.Assert(TokenType.BareToken, "right", "right"));
+    }
+
+    [Fact]
+    public void A_shorter_overlapping_delimiter_still_matches_when_the_longer_one_does_not_fit()
+    {
+        var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = [":", "::"] };
+        var tokens = new NymbLexer("left:").Tokenize(lexerConfiguration);
+
+        Assert.Collection(
+            tokens,
+            token => token.Assert(TokenType.BareToken, "left", "left"),
+            token => token.Assert(TokenType.Delimiter, ":", ":"));
+    }
+
+    [Fact]
     public void Adjacent_delimiters_produce_separate_tokens()
     {
         var lexerConfiguration = NymbLexerConfiguration.Default with { Delimiters = ["="] };

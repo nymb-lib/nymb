@@ -12,6 +12,24 @@ public class NymbLexerTests
     }
 
     [Fact]
+    public void A_simple_word_produces_one_bare_token()
+    {
+        var tokens = new NymbLexer("hello").Tokenize();
+        var token = Assert.Single(tokens);
+
+        token.Assert(TokenType.BareToken, "hello", "hello");
+    }
+
+    [Fact]
+    public void Unconfigured_punctuation_remains_part_of_a_bare_token()
+    {
+        var tokens = new NymbLexer("foo=bar").Tokenize();
+        var token = Assert.Single(tokens);
+
+        token.Assert(TokenType.BareToken, "foo=bar", "foo=bar");
+    }
+
+    [Fact]
     public void Null_input_is_rejected()
     {
         var exception = Assert.Throws<ArgumentNullException>(() => new NymbLexer(null!));
