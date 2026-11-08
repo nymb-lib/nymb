@@ -72,4 +72,35 @@ public class NymbLexerTests
 
         Assert.Equal(lexer.Tokenize(), lexer.Tokenize());
     }
+
+    [Fact]
+    public void The_same_token_sequence_can_be_enumerated_more_than_once()
+    {
+        var tokens = new NymbLexer("some input").Tokenize();
+
+        var firstPass = tokens.ToArray();
+        var secondPass = tokens.ToArray();
+
+        Assert.Equal(firstPass, secondPass);
+    }
+
+    [Fact]
+    public void Interleaved_enumerations_have_independent_positions()
+    {
+        var tokens = new NymbLexer("first second").Tokenize();
+        using var firstEnumerator = tokens.GetEnumerator();
+        using var secondEnumerator = tokens.GetEnumerator();
+
+        Assert.True(firstEnumerator.MoveNext());
+        Assert.True(secondEnumerator.MoveNext());
+        Assert.Equal(firstEnumerator.Current, secondEnumerator.Current);
+
+        Assert.True(firstEnumerator.MoveNext());
+        Assert.True(secondEnumerator.MoveNext());
+        Assert.Equal(firstEnumerator.Current, secondEnumerator.Current);
+
+        Assert.True(firstEnumerator.MoveNext());
+        Assert.True(secondEnumerator.MoveNext());
+        Assert.Equal(firstEnumerator.Current, secondEnumerator.Current);
+    }
 }
