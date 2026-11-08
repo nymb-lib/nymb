@@ -32,5 +32,20 @@ When adding or renaming tests, follow the test-writing skill in
 Apply it to every test you create; do not introduce a competing naming
 convention.
 
+## GitHub issues
+
+- Write GitHub issue titles and descriptions in English.
+
+## Git conventions
+
+- Format commit subjects as `<type>[optional scope][!]: <description>`.
+- Use only these commit types: `feat`, `fix`, `docs`, `test`, `refactor`, and
+  `chore`. Put `!` before the colon to mark a breaking change.
+- Name branches `<type>/<short-kebab-case-description>`; common types include
+  `feat`, `fix`, `chore`, `refactor`, `docs`, `test`, and `perf`. Ticket IDs are
+  optional.
+- Enable the repository's commit-msg hook in each clone with
+  `git config core.hooksPath .githooks`.
+
 Keep changes focused, preserve existing project conventions, and do not edit
 generated build output under `bin/` or `obj/`.
