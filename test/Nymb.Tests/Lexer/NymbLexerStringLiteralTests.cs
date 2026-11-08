@@ -5,7 +5,9 @@ namespace Nymb.Tests.Lexer;
 public class NymbLexerStringLiteralTests
 {
     [Theory]
-    [InlineData("\"unfinished", "Unterminated quoted string")]
+    [InlineData("""
+                "unfinished
+                """, "Unterminated quoted string")]
     [InlineData("'unfinished", "Unterminated quoted string")]
     public void An_unterminated_quoted_string_is_rejected(string input, string expectedMessage)
     {
@@ -18,7 +20,9 @@ public class NymbLexerStringLiteralTests
     [Fact]
     public void A_trailing_escape_character_is_rejected()
     {
-        const string input = "\"unfinished\\";
+        const string input = """
+                             "unfinished\
+                             """;
 
         var tokens = new NymbLexer(input).Tokenize();
         var exception = Assert.Throws<FormatException>(tokens.ToList);
@@ -29,7 +33,9 @@ public class NymbLexerStringLiteralTests
     [Fact]
     public void An_unsupported_escape_sequence_is_rejected()
     {
-        const string input = "\"bad\\q\"";
+        const string input = """
+                             "bad\q"
+                             """;
 
         var tokens = new NymbLexer(input).Tokenize();
         var exception = Assert.Throws<FormatException>(tokens.ToList);
