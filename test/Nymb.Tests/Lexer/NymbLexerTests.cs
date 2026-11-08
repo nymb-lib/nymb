@@ -27,22 +27,14 @@ public class NymbLexerTests
 
         Assert.Collection(
             tokens,
-            token => AssertToken(token, TokenType.OpenParenthesis, "(", "("),
-            token => AssertToken(token, TokenType.BareToken, "foo", "foo"),
-            token => AssertToken(token, TokenType.Whitespace, " ", " "),
-            token => AssertToken(token, TokenType.Delimiter, "=", "="),
-            token => AssertToken(token, TokenType.Whitespace, " ", " "),
-            token => AssertToken(token, TokenType.BareToken, "bar", "bar"),
-            token => AssertToken(token, TokenType.CloseParenthesis, ")", ")"),
-            token => AssertToken(token, TokenType.Whitespace, "\n", "\n"));
-        return;
-
-        void AssertToken(Token token, TokenType type, string value, string rawValue)
-        {
-            Assert.Equal(type, token.Type);
-            Assert.Equal(value, token.Value);
-            Assert.Equal(rawValue, token.RawValue);
-        }
+            token => token.Assert(TokenType.OpenParenthesis, "(", "("),
+            token => token.Assert(TokenType.BareToken, "foo", "foo"),
+            token => token.Assert(TokenType.Whitespace, " ", " "),
+            token => token.Assert(TokenType.Delimiter, "=", "="),
+            token => token.Assert(TokenType.Whitespace, " ", " "),
+            token => token.Assert(TokenType.BareToken, "bar", "bar"),
+            token => token.Assert(TokenType.CloseParenthesis, ")", ")"),
+            token => token.Assert(TokenType.Whitespace, "\n", "\n"));
     }
 
     [Fact]
@@ -51,8 +43,8 @@ public class NymbLexerTests
         var tokens = new NymbLexer("first\r\nsecond").Tokenize();
         var secondToken = Assert.Single(tokens, token => token.Value == "second");
 
-        Assert.Equal(new SourcePosition(7, 2, 1), secondToken.Span.Start);
-        Assert.Equal(new SourcePosition(13, 2, 7), secondToken.Span.End);
+        Assert.Equal(SourcePosition.From(7, 2, 1), secondToken.Span.Start);
+        Assert.Equal(SourcePosition.From(13, 2, 7), secondToken.Span.End);
     }
 
     [Fact]
