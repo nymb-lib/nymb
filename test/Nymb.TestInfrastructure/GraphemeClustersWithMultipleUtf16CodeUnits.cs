@@ -1,8 +1,9 @@
 using System.Collections;
+using Xunit;
 
-namespace Nymb.Tests.Lexer.Infrastructure;
+namespace Nymb.TestInfrastructure;
 
-public class UnicodeGraphemeClusters : IEnumerable<TheoryDataRow<string, int>>
+public class GraphemeClustersWithMultipleUtf16CodeUnits : IEnumerable<TheoryDataRow<string, int>>
 {
     public IEnumerator<TheoryDataRow<string, int>> GetEnumerator()
     {

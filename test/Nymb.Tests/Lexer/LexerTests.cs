@@ -1,5 +1,6 @@
+using Nymb.Infrastructure;
 using Nymb.Lexer;
-using Nymb.Tests.Lexer.Infrastructure;
+using Nymb.TestInfrastructure.Extensions;
 using static Nymb.Lexer.Lexer;
 
 namespace Nymb.Tests.Lexer;
@@ -15,19 +16,19 @@ public class LexerTests
     [Fact]
     public void A_simple_word_produces_one_bare_token()
     {
-        var tokens = Tokenize("hello");
-        var token = Assert.Single(tokens);
+        var lexerItems = Tokenize("hello");
+        var lexerItem = Assert.Single(lexerItems);
 
-        token.Assert(TokenType.BareToken, "hello", "hello");
+        lexerItem.ShouldBe(TokenType.BareToken, "hello", "hello");
     }
 
     [Fact]
     public void Unconfigured_punctuation_remains_part_of_a_bare_token()
     {
-        var tokens = Tokenize("foo=bar");
-        var token = Assert.Single(tokens);
+        var lexerItems = Tokenize("foo=bar");
+        var lexerItem = Assert.Single(lexerItems);
 
-        token.Assert(TokenType.BareToken, "foo=bar", "foo=bar");
+        lexerItem.ShouldBe(TokenType.BareToken, "foo=bar", "foo=bar");
     }
 
     [Fact]
@@ -41,29 +42,33 @@ public class LexerTests
     [Fact]
     public void Input_is_split_into_bare_tokens_whitespaces_delimiters_and_parentheses()
     {
-        var lexerConfiguration = LexerConfiguration.Default with { Delimiters = ["="] };
-        var tokens = Tokenize("(foo = bar)\n", lexerConfiguration);
+        var lexerOptions = LexerOptions.Default with { Delimiters = ["="] };
+        var lexerItems = Tokenize("(foo = bar)\n", lexerOptions);
 
         Assert.Collection(
-            tokens,
-            token => token.Assert(TokenType.OpenParenthesis, "(", "("),
-            token => token.Assert(TokenType.BareToken, "foo", "foo"),
-            token => token.Assert(TokenType.Whitespace, " ", " "),
-            token => token.Assert(TokenType.Delimiter, "=", "="),
-            token => token.Assert(TokenType.Whitespace, " ", " "),
-            token => token.Assert(TokenType.BareToken, "bar", "bar"),
-            token => token.Assert(TokenType.CloseParenthesis, ")", ")"),
-            token => token.Assert(TokenType.Whitespace, "\n", "\n"));
+            lexerItems,
+            lexerItem => lexerItem.ShouldBe(TokenType.OpenParenthesis, "(", "("),
+            lexerItem => lexerItem.ShouldBe(TokenType.BareToken, "foo", "foo"),
+            lexerItem => lexerItem.ShouldBe(TokenType.Whitespace, " ", " "),
+            lexerItem => lexerItem.ShouldBe(TokenType.Delimiter, "=", "="),
+            lexerItem => lexerItem.ShouldBe(TokenType.Whitespace, " ", " "),
+            lexerItem => lexerItem.ShouldBe(TokenType.BareToken, "bar", "bar"),
+            lexerItem => lexerItem.ShouldBe(TokenType.CloseParenthesis, ")", ")"),
+            lexerItem => lexerItem.ShouldBe(TokenType.Whitespace, "\n", "\n"));
     }
 
     [Fact]
     public void Token_positions_advance_to_the_next_line_after_a_crlf()
     {
-        var tokens = Tokenize("first\r\nsecond");
-        var secondToken = Assert.Single(tokens, token => token.Value == "second");
+        var lexerItems = Tokenize("first\r\nsecond");
+        var secondLexerItem = Assert.Single(lexerItems, lexerItem => lexerItem is LexerToken { Value: "second" });
 
-        Assert.Equal(SourcePosition.From(7, 2, 1), secondToken.Span.Start);
-        Assert.Equal(SourcePosition.From(13, 2, 7), secondToken.Span.End);
+        var secondToken = secondLexerItem.ShouldBeToken();
+
+        secondToken.Span.ShouldBe(SourceSpan.From(
+            SourcePosition.From(7, 2, 1),
+            SourcePosition.From(13, 2, 7)
+        ));
     }
 
     [Fact]
@@ -75,10 +80,9 @@ public class LexerTests
     [Fact]
     public void The_same_token_sequence_can_be_enumerated_more_than_once()
     {
-        var tokens = Tokenize("some input");
-
-        var firstPass = tokens.ToArray();
-        var secondPass = tokens.ToArray();
+        var lexerItems = Tokenize("some input");
+        var firstPass = lexerItems.ToArray();
+        var secondPass = lexerItems.ToArray();
 
         Assert.Equal(firstPass, secondPass);
     }
@@ -86,9 +90,9 @@ public class LexerTests
     [Fact]
     public void Interleaved_enumerations_have_independent_positions()
     {
-        var tokens = Tokenize("first second");
-        using var firstEnumerator = tokens.GetEnumerator();
-        using var secondEnumerator = tokens.GetEnumerator();
+        var lexerItems = Tokenize("first second");
+        using var firstEnumerator = lexerItems.GetEnumerator();
+        using var secondEnumerator = lexerItems.GetEnumerator();
 
         Assert.True(firstEnumerator.MoveNext());
         Assert.True(secondEnumerator.MoveNext());

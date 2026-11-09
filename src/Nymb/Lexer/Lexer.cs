@@ -1,38 +1,106 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using Nymb.Extensions;
+using Nymb.Infrastructure;
+using Nymb.Infrastructure.Exceptions;
+using Nymb.Localization;
 
 namespace Nymb.Lexer;
 
 internal static class Lexer
 {
-    public static IEnumerable<Token> Tokenize(string input, LexerConfiguration? configuration = null)
+    public static IEnumerable<LexerItem> Tokenize(string input, LexerOptions? lexerOptions = null)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var config = configuration ?? LexerConfiguration.Default;
-        if (config.Delimiters.Any(x => x.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
-            throw new FormatException("Delimiters must not contain control characters.");
+        var options = lexerOptions ?? LexerOptions.Default;
+        var sanitizedOptions = options with
+        {
+            Delimiters = options.Delimiters.Where(x => !string.IsNullOrWhiteSpace(x)).ToFrozenSet()
+        };
 
-        return TokenizeCore(input, config);
+        var invalidOptions = VerifyOptions(sanitizedOptions);
+        return invalidOptions.Count > 0
+            ? throw new InvalidOptionsException(invalidOptions)
+            : RunTokenizer(input, sanitizedOptions);
     }
 
-    private static IEnumerable<Token> TokenizeCore(string input, LexerConfiguration configuration)
+    private static List<InvalidOptionsException.InvalidOptions> VerifyOptions(LexerOptions config)
     {
-        var run = new TokenizationRun(input, configuration);
+        return
+        [
+            .. config.Delimiters
+                .SelectMany(
+                    delimiter => delimiter.Index(),
+                    (delimiter, delimiterChar) => new
+                    {
+                        DelimiterCharValue = delimiterChar.Item,
+                        DelimiterCharIndex = delimiterChar.Index,
+                        Delimiter = delimiter
+                    })
+                .Where(x => char.IsControl(x.DelimiterCharValue) || char.IsWhiteSpace(x.DelimiterCharValue))
+                .Select(x =>
+                {
+                    var graphemeClusterColumn = x.Delimiter.GetGraphemeClusterIndex(x.DelimiterCharIndex) + 1;
+                    var message = ConstructExceptionMessages(x.Delimiter,
+                        x.DelimiterCharIndex,
+                        graphemeClusterColumn);
+                    return new InvalidOptionsException.InvalidOptions(
+                        ErrorCode.DelimiterContainsInvalidCharacters,
+                        nameof(config.Delimiters),
+                        x.Delimiter,
+                        new InvalidOptionsException.InvalidOptionPosition(
+                            x.DelimiterCharIndex,
+                            graphemeClusterColumn),
+                        message);
+                })
+        ];
+    }
+
+    private static string ConstructExceptionMessages(string delimiter,
+        int delimiterCharIndex,
+        int graphemeClusterColumn)
+    {
+        var invalidCharacter = delimiter[delimiterCharIndex];
+
+        return char.IsControl(invalidCharacter)
+            ? $"Delimiter '{delimiter}' contains an invalid character at column {graphemeClusterColumn}."
+            : $"Delimiter '{delimiter}' contains an invalid character '{invalidCharacter}' at column {graphemeClusterColumn}.";
+    }
+
+    private static IEnumerable<LexerItem> RunTokenizer(string input, LexerOptions options)
+    {
+        var run = new TokenizationRun(input, options);
         foreach (var token in run.Tokenize())
             yield return token;
     }
 }
 
-file class TokenizationRun(string input, LexerConfiguration configuration)
+file class TokenizationRun(string input, LexerOptions options)
 {
+    private static readonly FrozenDictionary<char, char> DecodedCharacterByEscapeCharacter = new Dictionary<char, char>
+    {
+        ['"'] = '"', // double quote
+        ['\''] = '\'', // single quote
+        ['\\'] = '\\', // backslash
+        ['t'] = '\t', // horizontal tab
+        ['r'] = '\r', // carriage return
+        ['n'] = '\n', // line feed
+        ['a'] = '\a', // alert (bell)
+        ['b'] = '\b', // backspace
+        ['f'] = '\f', // form feed
+        ['v'] = '\v', // vertical tab
+        ['0'] = '\0' // nul character (NUL)
+    }.ToFrozenDictionary();
+
     private int _charIndex;
     private int _column = 1;
     private int _line = 1;
 
     private SourcePosition CurrentPosition => SourcePosition.From(_charIndex, _line, _column);
 
-    public IEnumerable<Token> Tokenize()
+    public IEnumerable<LexerItem> Tokenize()
     {
         while (_charIndex < input.Length)
         {
@@ -45,23 +113,37 @@ file class TokenizationRun(string input, LexerConfiguration configuration)
             if (char.IsControl(input[_charIndex]))
             {
                 var sourceSpan = SourceSpan.From(CurrentPosition, CurrentPosition);
-                throw new FormatException(FormatDiagnostic("Not allowed control character", sourceSpan));
+
+                yield return new LexerError(ErrorCode.ControlCharacterNotAllowed,
+                    $"The filter expression contains an invalid control character at index {_charIndex}.",
+                    new UserMessageLocalization(nameof(UserMessages.InvalidControlCharacterInInputString),
+                    [
+                        sourceSpan.Start.Line,
+                        sourceSpan.Start.Column
+                    ]),
+                    sourceSpan);
+
+                Advance();
+                continue;
             }
 
             var character = input[_charIndex];
             var isStartOfDelimiterSequence = IsStartOfDelimiterSequence(out var delimiterLength);
 
-            yield return character switch
+            var lexerItems = character switch
             {
-                '(' => ConsumeSingleCharacter(TokenType.OpenParenthesis),
-                ')' => ConsumeSingleCharacter(TokenType.CloseParenthesis),
+                '(' => [ConsumeSingleCharacter(TokenType.OpenParenthesis)],
+                ')' => [ConsumeSingleCharacter(TokenType.CloseParenthesis)],
                 '\'' or '"' => ConsumeStringLiteral(),
-                _ => isStartOfDelimiterSequence ? ConsumeDelimiter(delimiterLength) : ConsumeBareToken()
+                _ => [isStartOfDelimiterSequence ? ConsumeDelimiter(delimiterLength) : ConsumeBareToken()]
             };
+
+            foreach (var lexerItem in lexerItems)
+                yield return lexerItem;
         }
     }
 
-    private Token ConsumeWhitespace()
+    private LexerToken ConsumeWhitespace()
     {
         var startPosition = CurrentPosition;
         var startIndex = _charIndex;
@@ -71,28 +153,31 @@ file class TokenizationRun(string input, LexerConfiguration configuration)
 
         var value = input[startIndex.._charIndex];
 
-        return new Token(TokenType.Whitespace,
+        return new LexerToken(TokenType.Whitespace,
             value,
             value,
             SourceSpan.From(startPosition, CurrentPosition));
     }
 
-    private Token ConsumeSingleCharacter(TokenType type)
+    private LexerToken ConsumeSingleCharacter(TokenType type)
     {
         var startPosition = CurrentPosition;
         var value = input[_charIndex].ToString();
         Advance();
 
-        return new Token(type,
+        return new LexerToken(type,
             value,
             value,
             SourceSpan.From(startPosition, CurrentPosition));
     }
 
-    private Token ConsumeStringLiteral()
+    private IEnumerable<LexerItem> ConsumeStringLiteral()
     {
         var startPosition = CurrentPosition;
         var quote = input[_charIndex];
+
+        var stringLiteralHasAtLeasOneError = false;
+        var isStringLiteralTerminated = IsStringLiteralTerminated(_charIndex);
 
         Advance();
 
@@ -107,10 +192,14 @@ file class TokenizationRun(string input, LexerConfiguration configuration)
                 var sourceSpan = SourceSpan.From(startPosition, CurrentPosition);
                 var rawValue = input[sourceSpan.Start.CharIndex..sourceSpan.End.CharIndex];
 
-                return new Token(TokenType.StringLiteral,
-                    value.ToString(),
-                    rawValue,
-                    sourceSpan);
+
+                if (!stringLiteralHasAtLeasOneError)
+                    yield return new LexerToken(TokenType.StringLiteral,
+                        value.ToString(),
+                        rawValue,
+                        sourceSpan);
+
+                yield break;
             }
 
             if (character != '\\')
@@ -124,52 +213,91 @@ file class TokenizationRun(string input, LexerConfiguration configuration)
             var escapeStart = CurrentPosition;
             Advance();
 
-            if (_charIndex == input.Length)
+            if (_charIndex >= input.Length)
+                continue;
+
+            if (isStringLiteralTerminated && _charIndex == input.Length)
             {
+                stringLiteralHasAtLeasOneError = true;
                 var escapeSpan = SourceSpan.From(escapeStart, CurrentPosition);
-                throw new FormatException(FormatDiagnostic("Unterminated escape sequence", escapeSpan));
+                yield return new LexerError(ErrorCode.UnterminatedEscapeSequence,
+                    $"The filter expression contains an unterminated escape sequence at index {escapeSpan.Start.CharIndex}.",
+                    new UserMessageLocalization(nameof(UserMessages.UnterminatedEscapeSequence),
+                        []),
+                    escapeSpan);
+
+                continue;
             }
 
             var escapedCharacter = input[_charIndex];
             Advance();
-            var escapedValue = escapedCharacter switch
+            var escapedEnd = CurrentPosition;
+
+            if (!DecodedCharacterByEscapeCharacter.TryGetValue(escapedCharacter, out var escapedValue) &&
+                isStringLiteralTerminated)
             {
-                '"' => '"', // double quote
-                '\'' => '\'', // single quote
-                '\\' => '\\', // backslash
-                't' => '\t', // horizontal tab
-                'r' => '\r', // carriage return
-                'n' => '\n', // line feed
-                'a' => '\a', // alert (bell)
-                'b' => '\b', // backspace
-                'f' => '\f', // form feed
-                'v' => '\v', // vertical tab
-                '0' => '\0', // nul character (NUL)
-                _ => throw new FormatException(FormatDiagnostic(
-                    $"Invalid escape sequence '\\{escapedCharacter}'",
-                    SourceSpan.From(escapeStart, CurrentPosition)))
-            };
+                stringLiteralHasAtLeasOneError = true;
+                yield return new LexerError(ErrorCode.InvalidEscapeSequence,
+                    $"The filter expression contains an invalid escape sequence '\\{escapedCharacter}' at index {escapeStart.CharIndex}.",
+                    new UserMessageLocalization(nameof(UserMessages.InvalidEscapeSequence),
+                        [escapedCharacter],
+                        nameof(UserMessages.InvalidEscapeSequenceHint)),
+                    SourceSpan.From(escapeStart, escapedEnd));
+
+                continue;
+            }
 
             value.Append(escapedValue);
         }
 
-        var errorSpan = SourceSpan.From(startPosition, CurrentPosition);
-        throw new FormatException(FormatDiagnostic("Unterminated quoted string", errorSpan));
+        yield return new LexerError(ErrorCode.UnterminatedQuotedString,
+            $"The filter expression contains an unterminated quoted string starting at index {startPosition.CharIndex}",
+            new UserMessageLocalization(nameof(UserMessages.UnterminatedQuotedString), [],
+                nameof(UserMessages.UnterminatedQuotedStringHint), [quote]),
+            SourceSpan.From(startPosition, CurrentPosition)
+        );
+
+        yield break;
+
+        bool IsStringLiteralTerminated(int charIndex)
+        {
+            var inputPortion = input.AsSpan(charIndex);
+
+            return inputPortion.Length switch
+            {
+                0 or 1 => false,
+                2 when inputPortion[0] == inputPortion[1] => true,
+                _ => IsTerminated(inputPortion[1..])
+            };
+
+            bool IsTerminated(ReadOnlySpan<char> inputTail)
+            {
+                var indexOfQuote = inputTail.IndexOf(quote);
+                return indexOfQuote switch
+                {
+                    -1 => false,
+                    > 2 when inputTail[indexOfQuote - 1] != '\\' && inputTail[indexOfQuote - 2] != '\\' => true,
+                    > 1 when inputTail[indexOfQuote - 1] != '\\' => true,
+                    _ => IsTerminated(inputTail[(indexOfQuote + 1)..])
+                };
+            }
+        }
     }
 
     private bool IsStartOfDelimiterSequence(out int delimiterLength)
     {
-        var longestMatch = configuration.Delimiters
-            .Where(delimiter => delimiter.Length > 0)
-            .Where(delimiter => _charIndex + delimiter.Length <= input.Length)
-            .Where(delimiter => input.AsSpan(_charIndex, delimiter.Length).SequenceEqual(delimiter))
+        var longestMatch = options.Delimiters
+            .Where(delimiter =>
+                delimiter.Length > 0 &&
+                _charIndex + delimiter.Length <= input.Length &&
+                input.AsSpan(_charIndex, delimiter.Length).SequenceEqual(delimiter))
             .MaxBy(delimiter => delimiter.Length);
 
         delimiterLength = longestMatch?.Length ?? 0;
         return longestMatch is not null;
     }
 
-    private Token ConsumeDelimiter(int delimiterLength)
+    private LexerToken ConsumeDelimiter(int delimiterLength)
     {
         var startPosition = CurrentPosition;
         var startIndex = _charIndex;
@@ -177,27 +305,28 @@ file class TokenizationRun(string input, LexerConfiguration configuration)
         while (_charIndex < startIndex + delimiterLength)
             Advance();
 
-        var delimiter = input[startIndex.._charIndex];
+        var value = input[startIndex.._charIndex];
 
-        return new Token(TokenType.Delimiter, delimiter,
-            delimiter,
+        return new LexerToken(TokenType.Delimiter,
+            value,
+            value,
             SourceSpan.From(startPosition, CurrentPosition));
     }
 
-    private Token ConsumeBareToken()
+    private LexerToken ConsumeBareToken()
     {
         var startPosition = CurrentPosition;
         var startIndex = _charIndex;
 
         while (_charIndex < input.Length &&
-               !char.IsWhiteSpace(input[_charIndex]) &&
+               !(char.IsWhiteSpace(input[_charIndex]) || char.IsControl(input[_charIndex])) &&
                !IsStartOfDelimiterSequence(out _) &&
                input[_charIndex] is not '(' and not ')' and not '\'' and not '"')
             Advance();
 
         var value = input[startIndex.._charIndex];
 
-        return new Token(TokenType.BareToken,
+        return new LexerToken(TokenType.BareToken,
             value,
             value,
             SourceSpan.From(startPosition, CurrentPosition));
@@ -222,48 +351,23 @@ file class TokenizationRun(string input, LexerConfiguration configuration)
                 _column = 1;
                 break;
             default:
-                _charIndex += GetLengthOfGraphemeCluster(_charIndex);
+                var isControlCharacter = char.IsControl(currentChar);
+
+                if (isControlCharacter)
+                {
+                    _charIndex++;
+                }
+                else
+                {
+                    var nextGraphemeClusterLength = _charIndex < input.Length
+                        ? StringInfo.GetNextTextElementLength(input.AsSpan(_charIndex))
+                        : 0;
+
+                    _charIndex += nextGraphemeClusterLength;
+                }
+
                 _column++;
                 break;
         }
-
-        return;
-
-        int GetLengthOfGraphemeCluster(int index) =>
-            index >= input.Length
-                ? 0
-                : StringInfo.GetNextTextElementLength(input.AsSpan(index));
-    }
-
-    private string FormatDiagnostic(string message, SourceSpan span)
-    {
-        var (sourceExcerpt, markerColumn) = GetSourceExcerpt(span);
-        var marker = new string(' ', markerColumn) + '↑';
-
-        return $"""
-                {message} at line {span.Start.Line}, column {span.Start.Column}.
-                {sourceExcerpt}{Environment.NewLine}{marker}
-                """;
-    }
-
-    private (string Text, int MarkerColumn) GetSourceExcerpt(SourceSpan span)
-    {
-        var lineStart = input.AsSpan(0, span.Start.CharIndex).LastIndexOfAny('\r', '\n') + 1;
-        var lineEndOffset = input.AsSpan(span.Start.CharIndex).IndexOfAny('\r', '\n');
-        var lineEnd = lineEndOffset < 0 ? input.Length : span.Start.CharIndex + lineEndOffset;
-
-        const int contextBefore = 15;
-        const int contextAfter = 15;
-
-        var excerptStart = Math.Max(lineStart, span.Start.CharIndex - contextBefore);
-        var excerptEnd = Math.Min(lineEnd, span.Start.CharIndex + contextAfter);
-        var hasLeadingOmission = excerptStart > lineStart;
-        var hasTrailingOmission = excerptEnd < lineEnd;
-
-        var text =
-            $"{(hasLeadingOmission ? "…" : "")}{input[excerptStart..excerptEnd]}{(hasTrailingOmission ? "…" : "")}";
-        var markerColumn = (hasLeadingOmission ? 1 : 0) + span.Start.CharIndex - excerptStart;
-
-        return (text, markerColumn);
     }
 }
