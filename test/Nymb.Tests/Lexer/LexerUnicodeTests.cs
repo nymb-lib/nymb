@@ -1,5 +1,6 @@
 using Nymb.Lexer;
-using Nymb.Tests.Lexer.Infrastructure;
+using Nymb.TestInfrastructure;
+using Nymb.TestInfrastructure.Extensions;
 using static Nymb.Lexer.Lexer;
 
 namespace Nymb.Tests.Lexer;
@@ -14,19 +15,21 @@ public class LexerUnicodeTests
     [InlineData("👩‍💻 x", 3)]
     public void Source_columns_count_grapheme_clusters_not_code_units(string input, int expectedColumn)
     {
-        var tokens = Tokenize(input);
-        var xToken = Assert.Single(tokens, token => token.Value == "x");
+        var lexerItems = Tokenize(input);
+        var lexerItem = Assert.Single(lexerItems, lexerItem => lexerItem is LexerToken { Value: "x" });
+        var token = lexerItem.ShouldBeToken();
 
-        Assert.Equal(expectedColumn, xToken.Span.Start.Column);
+        Assert.Equal(expectedColumn, token.Span.Start.Column);
     }
 
     [Theory]
-    [ClassData(typeof(UnicodeGraphemeClusters))]
+    [ClassData(typeof(GraphemeClustersWithMultipleUtf16CodeUnits))]
     public void Grapheme_clusters_are_single_tokens(string visualCharacter, int length)
     {
-        var singleToken = Assert.Single(Tokenize(visualCharacter));
+        var lexerItem = Assert.Single(Tokenize(visualCharacter));
+        var token = lexerItem.ShouldBeToken();
 
-        singleToken.Assert(TokenType.BareToken, visualCharacter, visualCharacter);
-        Assert.Equal(length, singleToken.RawValue.Length);
+        token.ShouldBe(TokenType.BareToken, visualCharacter, visualCharacter);
+        Assert.Equal(length, token.RawValue.Length);
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections;
+using Xunit;
 
-namespace Nymb.Tests.Lexer.Infrastructure;
+namespace Nymb.TestInfrastructure;
 
 public class NonWhitespaceControlCharactersData : IEnumerable<TheoryDataRow<char, string>>
 {

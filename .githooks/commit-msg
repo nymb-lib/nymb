@@ -11,7 +11,7 @@ fi
 
 subject=$(sed -n '1p' "$commit_message_file")
 
-if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|test|refactor|chore)(\([A-Za-z0-9][A-Za-z0-9./_-]*\))?!?: [^[:space:]].*'; then
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|test|refactor|chore|style)(\([A-Za-z0-9][A-Za-z0-9./_-]*\))?!?: [^[:space:]].*'; then
   printf '%s\n' \
     '' \
     'ERROR: Invalid commit message.' \

@@ -24,6 +24,9 @@ other tests.
   subject name, commonly ending in `Tests`; a class is an organizational entry
   point, and its tests may cover behavior involving multiple production
   classes.
+- Keep naming consistent across the test suite: use the same terminology for
+  the same concepts and follow established conventions for test and variable
+  names.
 - Place tests under the test root namespace, followed by the production
   namespace's subnamespace. For example, tests for `Nymb.Lexer` belong in
   `Nymb.Tests.Lexer`, with a class such as `LexerTests`. If a test covers

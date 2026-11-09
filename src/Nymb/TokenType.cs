@@ -1,4 +1,4 @@
-namespace Nymb.Lexer;
+namespace Nymb;
 
 public enum TokenType
 {
