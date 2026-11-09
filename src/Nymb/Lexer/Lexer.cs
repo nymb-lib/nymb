@@ -3,20 +3,20 @@ using System.Text;
 
 namespace Nymb.Lexer;
 
-internal static class NymbLexer
+internal static class Lexer
 {
-    public static IEnumerable<Token> Tokenize(string input, NymbLexerConfiguration? configuration = null)
+    public static IEnumerable<Token> Tokenize(string input, LexerConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var config = configuration ?? NymbLexerConfiguration.Default;
+        var config = configuration ?? LexerConfiguration.Default;
         if (config.Delimiters.Any(x => x.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
             throw new FormatException("Delimiters must not contain control characters.");
 
         return TokenizeCore(input, config);
     }
 
-    private static IEnumerable<Token> TokenizeCore(string input, NymbLexerConfiguration configuration)
+    private static IEnumerable<Token> TokenizeCore(string input, LexerConfiguration configuration)
     {
         var run = new TokenizationRun(input, configuration);
         foreach (var token in run.Tokenize())
@@ -24,7 +24,7 @@ internal static class NymbLexer
     }
 }
 
-file class TokenizationRun(string input, NymbLexerConfiguration configuration)
+file class TokenizationRun(string input, LexerConfiguration configuration)
 {
     private int _charIndex;
     private int _column = 1;

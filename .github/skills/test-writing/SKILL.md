@@ -26,7 +26,7 @@ other tests.
   classes.
 - Place tests under the test root namespace, followed by the production
   namespace's subnamespace. For example, tests for `Nymb.Lexer` belong in
-  `Nymb.Tests.Lexer`, with a class such as `NymbLexerTests`. If a test covers
+  `Nymb.Tests.Lexer`, with a class such as `LexerTests`. If a test covers
   behavior across multiple production namespaces, use the subnamespace of its
   primary subject.
 
