@@ -2,9 +2,9 @@ using System.Collections.Frozen;
 
 namespace Nymb.Lexer;
 
-internal sealed record NymbLexerConfiguration
+internal sealed record LexerConfiguration
 {
-    public static readonly NymbLexerConfiguration Default = new();
+    public static readonly LexerConfiguration Default = new();
 
     public FrozenSet<string> Delimiters { get; init; } = FrozenSet<string>.Empty;
 }
