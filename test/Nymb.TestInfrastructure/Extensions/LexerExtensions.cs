@@ -1,5 +1,5 @@
 using Nymb.Infrastructure;
-using Nymb.Lexer;
+using Nymb.Lexing;
 using Xunit;
 using Xunit.Sdk;
 
@@ -71,6 +71,22 @@ public static class LexerExtensions
             lexerToken.Span.ShouldBe(span);
 
             return lexerToken;
+        }
+    }
+
+    extension(LexerError lexerError)
+    {
+        public void ShouldBe(ErrorCode errorCode,
+            string message,
+            string userMessageKey,
+            object[] userMessageFormatArgs,
+            SourceSpan span)
+        {
+            Assert.Equal(errorCode, lexerError.ErrorCode);
+            lexerError.SourceSpan.ShouldBe(span);
+            Assert.Equal(message, lexerError.Message);
+            Assert.Equal(userMessageKey, lexerError.UserMessage.Key);
+            Assert.Equal(userMessageFormatArgs, lexerError.UserMessage.FormatArgs);
         }
     }
 }

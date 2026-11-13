@@ -8,6 +8,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Nymb.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.3"/>
         <PackageReference Include="xunit.v3.assert" Version="4.0.3"/>
         <PackageReference Include="xunit.analyzers" Version="2.3.0"/>

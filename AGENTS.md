@@ -2,7 +2,7 @@
 
 ## Code and architecture
 
-- Keep changes compatible with both target frameworks: `net10.0` and `net11.0`.
+- Keep changes compatible with the target framework: `net11.0`.
 - When changing localized user messages, edit the `.resx` source file rather
   than the generated `UserMessages.Designer.cs`.
 

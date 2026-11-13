@@ -80,5 +80,23 @@ namespace Nymb.Localization {
                 return ResourceManager.GetString("UnterminatedQuotedStringHint", resourceCulture);
             }
         }
+        
+        internal static string LogicalAndCapitalized {
+            get {
+                return ResourceManager.GetString("LogicalAndCapitalized", resourceCulture);
+            }
+        }
+        
+        internal static string LogicalOrCapitalized {
+            get {
+                return ResourceManager.GetString("LogicalOrCapitalized", resourceCulture);
+            }
+        }
+        
+        internal static string LogicalNotCapitalized {
+            get {
+                return ResourceManager.GetString("LogicalNotCapitalized", resourceCulture);
+            }
+        }
     }
 }
