@@ -35,6 +35,18 @@ public class LexerStringLiteralTests
         lexerItem.ShouldBe(TokenType.StringLiteral, expectedValue, input);
     }
 
+    [Fact]
+    public void Consecutive_escaped_quotes_are_preserved_in_string_literal()
+    {
+        const string input = """
+                             "\"\"\""
+                             """;
+        var lexerItems = Tokenize(input);
+        var token = Assert.Single(lexerItems);
+
+        token.ShouldBe(TokenType.StringLiteral, "\"\"\"", "\"\\\"\\\"\\\"\"");
+    }
+
     [Theory]
     [InlineData("\"it's\"")]
     [InlineData("'say \"hi\"'")]
