@@ -13,6 +13,7 @@
         <File Path="README.md" />
     </Folder>
     <Folder Name="/src/">
+        <Project Path="src/Nymb.App/Nymb.App.csproj" />
         <Project Path="src/Nymb/Nymb.csproj" />
     </Folder>
     <Folder Name="/test/">

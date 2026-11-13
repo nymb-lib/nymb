@@ -42,4 +42,13 @@
     <data name="UnterminatedQuotedStringHint" xml:space="preserve">
         <value>Close it with {0}.</value>
     </data>
+    <data name="LogicalAndCapitalized" xml:space="preserve">
+        <value>And</value>
+    </data>
+    <data name="LogicalOrCapitalized" xml:space="preserve">
+        <value>Or</value>
+    </data>
+    <data name="LogicalNotCapitalized" xml:space="preserve">
+        <value>Not</value>
+    </data>
 </root>

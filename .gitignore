@@ -91,3 +91,6 @@ http-client.private.env.json
 .idea/**/copilot.data.migration.*.xml
 
 .DS_Store
+
+# Antigravity agent system skills
+skills/
