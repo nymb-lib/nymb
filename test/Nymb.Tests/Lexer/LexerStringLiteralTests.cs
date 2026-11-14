@@ -19,6 +19,16 @@ public class LexerStringLiteralTests
     }
 
     [Fact]
+    public void Two_empty_string_literals_are_two_tokens()
+    {
+        var lexerItems = Tokenize("\"\"\"\"");
+
+        Assert.Collection(lexerItems,
+            lexerItem => lexerItem.ShouldBe(TokenType.StringLiteral, "", "\"\""),
+            lexerItem => lexerItem.ShouldBe(TokenType.StringLiteral, "", "\"\""));
+    }
+
+    [Fact]
     public void An_escaped_quote_can_appear_inside_a_quoted_string()
     {
         const string input = """
@@ -294,6 +304,17 @@ public class LexerStringLiteralTests
         error.SourceSpan.ShouldBe(SourceSpan.From(
             SourcePosition.From(13, 2, 7),
             SourcePosition.From(15, 2, 9)));
+    }
+
+    [Fact]
+    public void Unterminated_string_position_tracks_line_and_column_after_a_newline()
+    {
+        const string input = "\"first\nsecond";
+        var error = Assert.Single(Tokenize(input)).ShouldBeLexerError();
+
+        error.SourceSpan.ShouldBe(SourceSpan.From(
+            SourcePosition.From(0, 1, 1),
+            SourcePosition.From(13, 2, 7)));
     }
 
     [Fact]
