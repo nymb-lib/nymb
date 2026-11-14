@@ -1,5 +1,27 @@
 # Agent instructions
 
+## Code and architecture
+
+- Keep changes compatible with both target frameworks: `net10.0` and `net11.0`.
+- When changing localized user messages, edit the `.resx` source file rather
+  than the generated `UserMessages.Designer.cs`.
+
+## Code quality
+
+- Prefer clear names and straightforward control flow; make intent explicit.
+- Keep methods and types focused. Extract helpers or introduce abstractions when
+  they make the code easier to understand or maintain, not just to reduce line
+  count.
+- Avoid unnecessary duplication, but do not generalize code that serves
+  unrelated purposes.
+- Make state changes, side effects, and error handling explicit.
+- Preserve the existing architecture and public API unless the task requires
+  changing them.
+
+## Workflow and quality gates
+
+- Update documentation or examples when behavior changes in a user-visible way.
+
 ## Solution
 
 - Use the .NET SDK selected by `global.json`.
