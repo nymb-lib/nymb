@@ -84,7 +84,7 @@ file class TokenizationRun(string input, LexerOptions options)
     private const char OpenParenthesis = '(';
     private const char CloseParenthesis = ')';
 
-    private static readonly FrozenDictionary<char, char> DecodedCharacterByEscapeCharacter = new Dictionary<char, char>
+    private static readonly FrozenDictionary<char, char> AllowedEscapeCharacters = new Dictionary<char, char>
     {
         ['"'] = '"', // double quote
         ['\''] = '\'', // single quote
@@ -131,8 +131,8 @@ file class TokenizationRun(string input, LexerOptions options)
 
             var lexerItems = CurrentChar switch
             {
-                '(' => [ConsumeSingleCharacter(TokenType.OpenParenthesis)],
-                ')' => [ConsumeSingleCharacter(TokenType.CloseParenthesis)],
+                OpenParenthesis => [ConsumeSingleCharacter(TokenType.OpenParenthesis)],
+                CloseParenthesis => [ConsumeSingleCharacter(TokenType.CloseParenthesis)],
                 SingleQuote or DoubleQuote => ConsumeStringLiteral(),
                 _ => [isStartOfDelimiterSequence ? ConsumeDelimiter(delimiterLength) : ConsumeBareToken()]
             };
@@ -238,7 +238,7 @@ file class TokenizationRun(string input, LexerOptions options)
             Advance();
             var escapedEnd = CurrentPosition;
 
-            if (!DecodedCharacterByEscapeCharacter.TryGetValue(escapedCharacter, out var escapedValue) &&
+            if (!AllowedEscapeCharacters.TryGetValue(escapedCharacter, out var escapedValue) &&
                 isStringLiteralTerminated)
             {
                 stringLiteralHasAtLeasOneError = true;
