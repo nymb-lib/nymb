@@ -185,7 +185,13 @@ file class TokenizationRun(string input, LexerOptions options)
         var startPosition = CurrentPosition;
         var quote = CurrentChar;
 
-        var stringLiteralHasAtLeasOneError = false;
+        // Discards the actual token if there is at least one error
+        var stringLiteralHasAtLeastOneError = false;
+
+        // Lookahead if the string literal isn't terminated.
+        // If so, possible errors will be suppressed,
+        // because a non-terminated string literal error has precedence over other errors.
+        // But let the method complete anyway to get the correct source span.
         var isStringLiteralTerminated = IsStringLiteralTerminated(_charIndex);
 
         Advance();
@@ -202,7 +208,7 @@ file class TokenizationRun(string input, LexerOptions options)
                 var rawValue = input[sourceSpan.Start.CharIndex..sourceSpan.End.CharIndex];
 
 
-                if (!stringLiteralHasAtLeasOneError)
+                if (!stringLiteralHasAtLeastOneError)
                     yield return new LexerToken(TokenType.StringLiteral,
                         value.ToString(),
                         rawValue,
@@ -227,7 +233,7 @@ file class TokenizationRun(string input, LexerOptions options)
 
             if (isStringLiteralTerminated && IsAtEnd)
             {
-                stringLiteralHasAtLeasOneError = true;
+                stringLiteralHasAtLeastOneError = true;
                 var escapeSpan = SourceSpan.From(escapeStart, CurrentPosition);
                 yield return ReportUnterminatedEscapeSequence(escapeSpan);
 
@@ -241,7 +247,7 @@ file class TokenizationRun(string input, LexerOptions options)
             if (!AllowedEscapeCharacters.TryGetValue(escapedCharacter, out var escapedValue) &&
                 isStringLiteralTerminated)
             {
-                stringLiteralHasAtLeasOneError = true;
+                stringLiteralHasAtLeastOneError = true;
                 var sourceSpan = SourceSpan.From(escapeStart, escapedEnd);
                 yield return ReportInvalidEscapeSequence(escapedCharacter, sourceSpan);
                 continue;
