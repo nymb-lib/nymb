@@ -11,11 +11,7 @@ namespace Nymb.Lexer;
 /// <param name="UserMessage">The localized message and formatting data for the error.</param>
 /// <param name="SourceSpan">The range in the source associated with the error.</param>
 public sealed record LexerError(
-        ErrorCode ErrorCode,
-        string Message,
-        UserMessageLocalization UserMessage,
-        SourceSpan SourceSpan)
-#if !NET11_0_OR_GREATER
-    : LexerItem
-#endif
-    ;
+    ErrorCode ErrorCode,
+    string Message,
+    UserMessageLocalization UserMessage,
+    SourceSpan SourceSpan);

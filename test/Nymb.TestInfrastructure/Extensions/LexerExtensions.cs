@@ -11,15 +11,11 @@ public static class LexerExtensions
     {
         public LexerToken ShouldBeToken()
         {
-#if NET11_0_OR_GREATER
             return lexerItem switch
             {
                 LexerToken token => token,
                 _ => throw new XunitException("Expected a lexer token.")
             };
-#else
-            return Assert.IsType<LexerToken>(lexerItem);
-#endif
         }
 
         public LexerToken ShouldBe(TokenType type, string value, string rawValue)
@@ -38,15 +34,11 @@ public static class LexerExtensions
 
         public LexerError ShouldBeLexerError()
         {
-#if NET11_0_OR_GREATER
             return lexerItem switch
             {
                 LexerError error => error,
                 _ => throw new XunitException("Expected a lexer error.")
             };
-#else
-            return Assert.IsType<LexerError>(lexerItem);
-#endif
         }
     }
 
@@ -54,15 +46,11 @@ public static class LexerExtensions
     {
         public IEnumerable<LexerError> OfTypeLexerErrors()
         {
-#if NET11_0_OR_GREATER
             return lexerItems.SelectMany(lexerItem => lexerItem switch
             {
                 LexerError error => Enumerable.Repeat(error, 1),
                 _ => []
             });
-#else
-            return lexerItems.OfType<LexerError>();
-#endif
         }
     }
 
