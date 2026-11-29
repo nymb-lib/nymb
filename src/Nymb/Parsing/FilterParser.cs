@@ -30,13 +30,13 @@ internal class FilterParser
 
         var orphanedTokens = _cursor.DrainBuffer();
 
-        if (orphanedTokens is { IsDefault: false, Length: > 0 })
+        if (orphanedTokens.Length > 0)
         {
             // TODO: Handle orphaned tokens
         }
 
         var remainingTokens = _cursor.RemainingTokens;
-        if (remainingTokens is { IsDefault: false, Length: > 0 })
+        if (remainingTokens.Length > 0)
         {
             // TODO: Handle remaining tokens
         }
@@ -50,7 +50,6 @@ internal class FilterParser
 
         while (MatchOr())
         {
-            _cursor.Advance();
             var orToken = _cursor.DrainBuffer();
             var right = ParseAnd();
             left = new LogicalFilterNode(left, LogicalOperator.Or, right, orToken);
@@ -65,7 +64,6 @@ internal class FilterParser
 
         while (MatchAnd())
         {
-            _cursor.Advance();
             var andToken = _cursor.DrainBuffer();
             var right = ParseNot();
             left = new LogicalFilterNode(left, LogicalOperator.And, right, andToken);
@@ -78,7 +76,6 @@ internal class FilterParser
     {
         if (MatchNot())
         {
-            _cursor.Advance();
             var notToken = _cursor.DrainBuffer();
             return new NotFilterNode(ParseNot(), notToken);
         }
@@ -256,8 +253,13 @@ internal class FilterParser
             return false;
 
         var currentToken = _cursor.CurrentToken;
-        return currentToken.Type == TokenType.BareToken &&
+        var isLogicalNot = currentToken.Type == TokenType.BareToken &&
                _options.LogicalNotKeywords.Any(x => x.Equals(currentToken.Value, _stringComparison));
+
+        if(isLogicalNot)
+            _cursor.Advance();
+
+        return isLogicalNot;
     }
 
     private bool MatchAnd()
@@ -266,8 +268,13 @@ internal class FilterParser
             return false;
 
         var currentToken = _cursor.CurrentToken;
-        return currentToken.Type == TokenType.BareToken &&
+        var isLogicalOr = currentToken.Type == TokenType.BareToken &&
                _options.LogicalAndKeywords.Any(x => x.Equals(currentToken.Value, _stringComparison));
+
+        if(isLogicalOr)
+            _cursor.Advance();
+
+        return isLogicalOr;
     }
 
     private bool MatchOr()
@@ -276,8 +283,13 @@ internal class FilterParser
             return false;
 
         var currentToken = _cursor.CurrentToken;
-        return currentToken.Type == TokenType.BareToken &&
+        var isLogicalOr = currentToken.Type == TokenType.BareToken &&
                _options.LogicalOrKeywords.Any(x => x.Equals(currentToken.Value, _stringComparison));
+
+        if (isLogicalOr)
+            _cursor.Advance();
+
+        return isLogicalOr;
     }
 
     private record FilterNodeMatch(SyntaxItem SyntaxItem, FilterNode? MatchedFilterNode, int EndCursorIndex);
