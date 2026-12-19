@@ -85,7 +85,7 @@ public class FilterParserTests
     }
 
     [Fact]
-    public void AI_give_me_a_good_name_1()
+    public void A_comparison_syntax_item_with_matching_tokens_produces_a_comparison_filter_node()
     {
         IEnumerable<SyntaxItem> catalogSyntaxItems = [
             new ComparisonSyntaxItem("Status", "==")
@@ -106,7 +106,7 @@ public class FilterParserTests
     }
 
     [Fact]
-    public void AI_give_me_a_good_name_2()
+    public void A_name_matching_comparison_and_value_syntax_items_produces_a_comparison_filter_node()
     {
         IEnumerable<SyntaxItem> catalogSyntaxItems = [
             new ComparisonSyntaxItem("Status", "=="),
